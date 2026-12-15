@@ -1,7 +1,22 @@
 import { COUNTRIES, GENERATIONS, TANKS } from './data.js';
+import { ARMOR_PROFILES } from './armorData.js';
+import {
+  detectEngineProfile,
+  getAudioState,
+  getRpmTargetValue,
+  playMainGunShot,
+  setEngineRpm,
+  setMasterVolume,
+  setMuted,
+  startAudioVisualizer,
+  startEngineAudio,
+  stopAudioVisualizer,
+  stopEngineAudio
+} from './audio.js';
 import {
   COMBAT_AXES,
   SERIES_STYLES,
+  createArmorCrossSectionSVG,
   createDimensionDiagramSVG,
   createFallbackTankSVG,
   createRadarChartSVG,
@@ -793,7 +808,103 @@ function renderDossierView(tankId) {
         </article>
 
         <article class="spec-ledger-card">
-          <h2 class="block-heading">三、主要衍生型與使用國紀錄</h2>
+          <h2 class="block-heading">三、複合裝甲與模組化防護剖面及部位厚度對比</h2>
+          ${(() => {
+            const armor = ARMOR_PROFILES[tank.id];
+            if (!armor) {
+              return `<p class="essay-prose" style="margin-bottom:0;">尚無詳細裝甲剖面資料。</p>`;
+            }
+            const maxKe = Math.max(...armor.zones.map((z) => z.keMax || 0), 1);
+            const maxCe = Math.max(...armor.zones.map((z) => z.ceMax || 0), 1);
+            return `
+              <p class="armor-scheme-summary">防護架構：${escapeHtml(armor.scheme)}</p>
+              <p class="essay-prose">${escapeHtml(armor.crossSectionNote)}</p>
+
+              <div class="armor-diagram-box">
+                ${createArmorCrossSectionSVG(tank, armor)}
+              </div>
+
+              <h3 style="font-size:0.95rem;margin:0 0 8px;color:var(--text-primary);">裝甲結構分層解說（由外而內）</h3>
+              <ol class="armor-layers-list">
+                ${armor.layers
+                  .map(
+                    (layer, idx) => `
+                  <li class="armor-layer-item">
+                    <span class="armor-layer-index">0${idx + 1}.</span>
+                    <div>
+                      <div class="armor-layer-head">
+                        <span class="armor-layer-title">${escapeHtml(layer.title)}</span>
+                        <span class="armor-layer-thick">${escapeHtml(layer.thicknessLabel)}</span>
+                      </div>
+                      <div class="armor-layer-material">材質與構型：${escapeHtml(layer.material)}</div>
+                      <div class="armor-layer-role">${escapeHtml(layer.role)}</div>
+                    </div>
+                  </li>
+                `
+                  )
+                  .join('')}
+              </ol>
+
+              <h3 style="font-size:0.95rem;margin:0 0 12px;color:var(--text-primary);">各部位裝甲配置與等效厚度對比表</h3>
+              <div class="spec-table-wrap">
+                <table class="spec-table" aria-label="${escapeHtml(tank.nameZh)} 各部位防護等效厚度對比表">
+                  <thead>
+                    <tr>
+                      <th>防護部位</th>
+                      <th>模組與結構配置</th>
+                      <th>抗動能穿甲 RHAe (KE)</th>
+                      <th>抗化學能破甲 RHAe (CE)</th>
+                      <th>防護評估說明</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${armor.zones
+                      .map((z) => {
+                        const kePct = z.keMax > 0 ? Math.round((z.keMax / maxKe) * 100) : 0;
+                        const cePct = z.ceMax > 0 ? Math.round((z.ceMax / maxCe) * 100) : 0;
+                        return `
+                          <tr>
+                            <td style="font-weight:600;white-space:nowrap;">${escapeHtml(z.zone)}</td>
+                            <td>${escapeHtml(z.config)}</td>
+                            <td>
+                              ${
+                                z.keMax > 0
+                                  ? `
+                                    <div class="armor-zone-bar-wrap">
+                                      <span class="tabular-nums">${z.keMin}–${z.keMax} mm</span>
+                                      <div class="armor-zone-bar-track"><div class="armor-zone-bar-fill" style="width:${kePct}%;"></div></div>
+                                    </div>
+                                  `
+                                  : '<span style="color:var(--text-muted);font-size:0.8125rem;">結構隔離／洩壓</span>'
+                              }
+                            </td>
+                            <td>
+                              ${
+                                z.ceMax > 0
+                                  ? `
+                                    <div class="armor-zone-bar-wrap">
+                                      <span class="tabular-nums">${z.ceMin}–${z.ceMax} mm</span>
+                                      <div class="armor-zone-bar-track"><div class="armor-zone-bar-fill is-ce" style="width:${cePct}%;"></div></div>
+                                    </div>
+                                  `
+                                  : '<span style="color:var(--text-muted);font-size:0.8125rem;">防火隔艙保護</span>'
+                              }
+                            </td>
+                            <td style="font-size:0.8125rem;color:var(--text-secondary);">${escapeHtml(z.note)}</td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+              <p class="armor-footnote">註：現代戰車複合裝甲實際配方屬各國軍事機密，上表數據係依公開防務文獻彙整之均質軋壓裝甲鋼等效厚度（RHAe）推估區間，僅供工程與世代對比參考。</p>
+            `;
+          })()}
+        </article>
+
+        <article class="spec-ledger-card">
+          <h2 class="block-heading">四、主要衍生型與使用國紀錄</h2>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;">
             <div>
               <h3 style="font-size:0.95rem;margin:0 0 10px;color:var(--text-primary);">重要改良與衍生型</h3>
@@ -812,6 +923,61 @@ function renderDossierView(tankId) {
       </div>
 
       <aside>
+        <div class="chart-box">
+          <h2 class="block-heading">互動聲學模擬播放器</h2>
+          ${(() => {
+            const engProfile = detectEngineProfile(tank);
+            const audioState = getAudioState();
+            return `
+              <p class="audio-sim-profile">${escapeHtml(engProfile.label)}</p>
+              <p class="audio-sim-desc">${escapeHtml(engProfile.desc)}</p>
+
+              <div class="audio-visualizer-box" id="audio-visualizer-box">
+                <canvas id="audio-visualizer-canvas" class="audio-visualizer-canvas" width="320" height="54" aria-label="即時聲學頻譜圖"></canvas>
+              </div>
+
+              <div>
+                <button type="button" id="audio-fire-btn" class="btn audio-gun-btn">
+                  發射主砲模擬（${tank.caliberMm}mm ${tank.autoloader ? '自動裝填' : '人工裝填'}）
+                </button>
+              </div>
+
+              <div class="audio-control-block">
+                <div class="audio-block-head">
+                  <span class="audio-block-title">動力引擎運轉模擬</span>
+                  <span class="audio-rpm-readout" id="audio-rpm-readout">0 RPM（已熄火）</span>
+                </div>
+                <div class="audio-engine-row">
+                  <button type="button" id="audio-engine-toggle" class="btn btn-secondary" style="min-height:36px;padding:6px 14px;">
+                    啟動引擎
+                  </button>
+                  <div class="segmented-control" role="group" aria-label="引擎轉速檔位">
+                    <button type="button" class="seg-btn is-active" data-rpm-mode="idle">怠速</button>
+                    <button type="button" class="seg-btn" data-rpm-mode="cruise">巡航</button>
+                    <button type="button" class="seg-btn" data-rpm-mode="max">全速</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="audio-volume-row">
+                <label for="audio-volume-slider" style="font-size:0.8125rem;color:var(--text-secondary);white-space:nowrap;">音量</label>
+                <input
+                  id="audio-volume-slider"
+                  class="audio-volume-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="${Math.round(audioState.volume * 100)}"
+                  aria-label="模擬器主音量"
+                />
+                <button type="button" id="audio-mute-btn" class="btn btn-ghost" style="min-height:34px;padding:4px 10px;font-size:0.78rem;">
+                  ${audioState.muted ? '取消靜音' : '靜音'}
+                </button>
+              </div>
+            `;
+          })()}
+        </div>
+
         <div class="chart-box">
           <h2 class="block-heading">五維技術性能結構</h2>
           <div class="radar-canvas-wrap" style="height:280px;">
@@ -889,6 +1055,104 @@ function renderDossierView(tankId) {
     dossierCanvas.classList.add('hidden');
     dossierFallback.classList.remove('hidden');
   }
+
+  bindDossierAudioControls(tank);
+}
+
+function bindDossierAudioControls(tank) {
+  const visualizerCanvas = document.getElementById('audio-visualizer-canvas');
+  const visualizerBox = document.getElementById('audio-visualizer-box');
+  const fireBtn = document.getElementById('audio-fire-btn');
+  const engineToggleBtn = document.getElementById('audio-engine-toggle');
+  const rpmReadout = document.getElementById('audio-rpm-readout');
+  const volumeSlider = document.getElementById('audio-volume-slider');
+  const muteBtn = document.getElementById('audio-mute-btn');
+  const rpmButtons = document.querySelectorAll('[data-rpm-mode]');
+
+  startAudioVisualizer(visualizerCanvas);
+
+  let selectedRpmMode = 'idle';
+
+  const syncEngineUI = () => {
+    const audio = getAudioState();
+    if (engineToggleBtn) {
+      engineToggleBtn.textContent = audio.engineRunning ? '關閉引擎' : '啟動引擎';
+      engineToggleBtn.classList.toggle('btn-selected', audio.engineRunning);
+    }
+    if (rpmReadout) {
+      if (audio.engineRunning) {
+        const rpmVal = getRpmTargetValue(selectedRpmMode);
+        const modeText = selectedRpmMode === 'max' ? '全速輸出' : selectedRpmMode === 'cruise' ? '越野巡航' : '怠速待命';
+        rpmReadout.textContent = `${rpmVal.toLocaleString()} RPM（${modeText}）`;
+      } else {
+        rpmReadout.textContent = '0 RPM（已熄火）';
+      }
+    }
+    rpmButtons.forEach((btn) => {
+      const m = btn.getAttribute('data-rpm-mode');
+      btn.classList.toggle('is-active', m === selectedRpmMode);
+    });
+  };
+
+  if (fireBtn) {
+    const defaultLabel = fireBtn.textContent;
+    fireBtn.addEventListener('click', () => {
+      playMainGunShot(tank);
+      if (visualizerBox) {
+        visualizerBox.classList.add('is-firing');
+        setTimeout(() => visualizerBox.classList.remove('is-firing'), 420);
+      }
+      fireBtn.disabled = true;
+      fireBtn.textContent = tank.autoloader ? '自動裝彈機循環裝填中...' : '砲手人工重新裝填中...';
+      setTimeout(() => {
+        if (document.body.contains(fireBtn)) {
+          fireBtn.disabled = false;
+          fireBtn.textContent = defaultLabel;
+        }
+      }, 1150);
+    });
+  }
+
+  if (engineToggleBtn) {
+    engineToggleBtn.addEventListener('click', () => {
+      const audio = getAudioState();
+      if (audio.engineRunning) {
+        stopEngineAudio();
+      } else {
+        startEngineAudio(tank, selectedRpmMode);
+      }
+      syncEngineUI();
+    });
+  }
+
+  rpmButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedRpmMode = btn.getAttribute('data-rpm-mode') || 'idle';
+      const audio = getAudioState();
+      if (!audio.engineRunning) {
+        startEngineAudio(tank, selectedRpmMode);
+      } else {
+        setEngineRpm(selectedRpmMode);
+      }
+      syncEngineUI();
+    });
+  });
+
+  if (volumeSlider) {
+    volumeSlider.addEventListener('input', (e) => {
+      setMasterVolume(Number(e.target.value) / 100);
+    });
+  }
+
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      const nextMuted = !getAudioState().muted;
+      setMuted(nextMuted);
+      muteBtn.textContent = nextMuted ? '取消靜音' : '靜音';
+    });
+  }
+
+  syncEngineUI();
 }
 
 function renderCountriesView() {
@@ -1321,6 +1585,8 @@ function closeModals() {
 }
 
 function renderCurrentRoute(scrollTop = true) {
+  stopEngineAudio();
+  stopAudioVisualizer();
   destroyActiveCharts();
   const route = parseRoute();
   updateActiveNav(route.name);
@@ -1367,6 +1633,11 @@ function initGlobalListeners() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModals();
+  });
+
+  window.addEventListener('pagehide', () => {
+    stopEngineAudio();
+    stopAudioVisualizer();
   });
 }
 

@@ -288,3 +288,98 @@ export function createFallbackTankSVG() {
     </svg>
   `;
 }
+
+export function createArmorCrossSectionSVG(tank, profile) {
+  if (!profile || !Array.isArray(profile.layers) || profile.layers.length === 0) return '';
+
+  const layers = profile.layers;
+  const widthMap = {
+    outer: 92,
+    core: 158,
+    backing: 96,
+    spall: 54
+  };
+
+  const totalLayersWidth = layers.reduce((acc, l) => acc + (widthMap[l.kind] || 96), 0);
+  const startX = 128;
+  const scale = Math.min(1, 430 / totalLayersWidth);
+  const gap = 6;
+
+  let cursorX = startX;
+  const rectsSvg = layers
+    .map((layer, idx) => {
+      const w = Math.round((widthMap[layer.kind] || 96) * scale);
+      const x = cursorX;
+      cursorX += w + gap;
+
+      const fillUrl =
+        layer.kind === 'outer'
+          ? 'url(#armorPatOuter)'
+          : layer.kind === 'core'
+            ? 'url(#armorPatCore)'
+            : layer.kind === 'backing'
+              ? 'url(#armorPatBacking)'
+              : 'url(#armorPatSpall)';
+
+      const strokeCol =
+        layer.kind === 'core'
+          ? 'var(--accent-secondary)'
+          : layer.kind === 'outer'
+            ? 'var(--accent-primary)'
+            : 'var(--border-strong)';
+
+      const shortTitle = layer.title.length > 9 ? `${layer.title.slice(0, 8)}…` : layer.title;
+      const centerX = x + w / 2;
+
+      return `
+        <g>
+          <rect x="${x}" y="42" width="${w}" height="122" rx="3" fill="${fillUrl}" stroke="${strokeCol}" stroke-width="1.6" />
+          <text x="${centerX}" y="66" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="700">0${idx + 1}</text>
+          <text x="${centerX}" y="184" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">${shortTitle}</text>
+          <line x1="${x + 4}" y1="169" x2="${x + w - 4}" y2="169" stroke="${strokeCol}" stroke-width="1.2" />
+        </g>
+      `;
+    })
+    .join('');
+
+  const crewStartX = cursorX + 12;
+
+  return `
+    <svg viewBox="0 0 700 210" width="100%" height="auto" role="img" aria-label="${tank.nameZh} 複合裝甲結構剖面示意圖">
+      <defs>
+        <pattern id="armorPatOuter" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="10" height="10" fill="var(--bg-surface-muted)" />
+          <line x1="0" y1="0" x2="0" y2="10" stroke="var(--accent-primary)" stroke-width="2" stroke-opacity="0.35" />
+        </pattern>
+        <pattern id="armorPatCore" width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill="var(--bg-surface-subtle)" />
+          <path d="M 14 0 L 0 0 0 14" fill="none" stroke="var(--accent-secondary)" stroke-width="1.2" stroke-opacity="0.38" />
+          <circle cx="7" cy="7" r="1.5" fill="var(--accent-secondary)" fill-opacity="0.45" />
+        </pattern>
+        <pattern id="armorPatBacking" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" fill="var(--bg-surface-muted)" />
+        </pattern>
+        <pattern id="armorPatSpall" width="6" height="6" patternUnits="userSpaceOnUse">
+          <rect width="6" height="6" fill="var(--bg-surface)" />
+          <circle cx="3" cy="3" r="1" fill="var(--text-muted)" fill-opacity="0.45" />
+        </pattern>
+      </defs>
+
+      <!-- Incoming threat direction -->
+      <line x1="18" y1="103" x2="104" y2="103" stroke="var(--accent-secondary)" stroke-width="2.2" />
+      <polygon points="116,103 102,96 102,110" fill="var(--accent-secondary)" />
+      <text x="62" y="84" text-anchor="middle" fill="var(--accent-secondary)" font-size="11.5" font-weight="700">來襲彈藥衝擊方向</text>
+      <text x="62" y="124" text-anchor="middle" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="10.5">APFSDS / HEAT</text>
+
+      <!-- Armor Stack -->
+      ${rectsSvg}
+
+      <!-- Interior Crew Compartment -->
+      <line x1="${crewStartX}" y1="30" x2="${crewStartX}" y2="174" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="4 3" />
+      <text x="${crewStartX + 14}" y="96" fill="var(--text-primary)" font-size="12" font-weight="700">車體內部</text>
+      <text x="${crewStartX + 14}" y="114" fill="var(--text-secondary)" font-size="11">乘員／砲塔核心艙</text>
+      <text x="${crewStartX + 14}" y="132" fill="var(--text-muted)" font-size="10.5">（受保護區）</text>
+    </svg>
+  `;
+}
+

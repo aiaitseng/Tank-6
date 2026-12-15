@@ -973,6 +973,220 @@ select {
 }
 
 /* =========================================================
+   Armor Cross-Section & Zone Thickness Table
+   ========================================================= */
+.armor-scheme-summary {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent-secondary);
+  margin: 0 0 10px;
+}
+
+.armor-diagram-box {
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin: 18px 0 22px;
+}
+
+.armor-layers-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.armor-layer-item {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.armor-layer-item:last-child {
+  border-bottom: none;
+}
+
+.armor-layer-index {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  padding-top: 2px;
+}
+
+.armor-layer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.armor-layer-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.armor-layer-thick {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.armor-layer-material {
+  font-size: 0.8375rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.armor-layer-role {
+  font-size: 0.8375rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.armor-zone-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.armor-zone-bar-track {
+  width: 100%;
+  max-width: 150px;
+  height: 5px;
+  background-color: var(--bg-surface-muted);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.armor-zone-bar-fill {
+  height: 100%;
+  background-color: var(--accent-primary);
+}
+
+.armor-zone-bar-fill.is-ce {
+  background-color: var(--accent-secondary);
+}
+
+.armor-footnote {
+  margin: 12px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* =========================================================
+   Acoustic Simulator Player (Engine & Main Gun)
+   ========================================================= */
+.audio-sim-profile {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 4px;
+}
+
+.audio-sim-desc {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0 0 14px;
+  line-height: 1.55;
+}
+
+.audio-visualizer-box {
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  transition: border-color var(--transition-fast);
+}
+
+.audio-visualizer-box.is-firing {
+  border-color: var(--accent-secondary);
+}
+
+.audio-visualizer-canvas {
+  display: block;
+  width: 100%;
+  height: 54px;
+}
+
+.audio-control-block {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audio-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-block-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.audio-rpm-readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.audio-engine-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.audio-volume-slider {
+  flex: 1;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.audio-gun-btn {
+  width: 100%;
+  background-color: var(--accent-secondary);
+  color: #ffffff;
+}
+
+.audio-gun-btn:hover {
+  filter: brightness(1.08);
+}
+
+.audio-gun-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* =========================================================
    Countries Index & Timeline Views
    ========================================================= */
 .region-block {
