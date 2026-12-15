@@ -869,6 +869,210 @@ select {
   border-top: 1px solid var(--border-hairline);
 }
 
+/* =========================================================
+   Interactive 3D Tank Exterior & Cutaway Viewer
+   ========================================================= */
+.tank3d-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.tank3d-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.tank3d-header .block-heading {
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+}
+
+.tank3d-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.tank3d-viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface-subtle);
+  overflow: hidden;
+  user-select: none;
+}
+
+.tank3d-canvas-host {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.tank3d-canvas-host:active {
+  cursor: grabbing;
+}
+
+.tank3d-canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.tank3d-pins-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tank3d-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.tank3d-pin:hover,
+.tank3d-pin.is-active {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+  z-index: 4;
+}
+
+.tank3d-pin-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background-color: var(--bg-surface-muted);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tank3d-pin:hover .tank3d-pin-code,
+.tank3d-pin.is-active .tank3d-pin-code {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.tank3d-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.tank3d-dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tank3d-part-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tank3d-part-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tank3d-part-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.tank3d-part-btn.is-active {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.tank3d-part-readout {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.tank3d-part-readout-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.tank3d-part-readout-detail {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.tank3d-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .dossier-body-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
@@ -1372,8 +1576,153 @@ select {
   display: grid;
   grid-template-columns: 1.1fr 1.25fr;
   gap: 24px;
-  align-items: stretch;
+  align-items: start;
   margin-bottom: 24px;
+}
+
+.compare-left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.battle-sim-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+.battle-sim-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.battle-sim-header .block-heading {
+  margin: 0;
+  padding: 0;
+  border-bottom: none;
+}
+
+.battle-sim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.battle-sim-canvas-wrap {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  background-color: var(--bg-surface-subtle);
+}
+
+.battle-sim-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.battle-hp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.battle-hp-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.1fr) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+}
+
+.battle-hp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battle-hp-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.battle-hp-track {
+  height: 7px;
+  border-radius: 4px;
+  background-color: var(--bg-surface-muted);
+  overflow: hidden;
+}
+
+.battle-hp-fill {
+  height: 100%;
+  transition: width 140ms ease-out;
+}
+
+.battle-hp-stat {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.battle-event-log {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface-subtle);
+  max-height: 126px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.battle-event-item {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  display: flex;
+  gap: 8px;
+}
+
+.battle-event-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.battle-event-item.is-win {
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.battle-event-item.is-kill {
+  color: var(--accent-secondary);
+  font-weight: 600;
 }
 
 .radar-panel-header {
@@ -1723,6 +2072,21 @@ select {
   }
   .btn {
     min-height: 44px;
+  }
+  .tank3d-viewport-wrap {
+    height: 310px;
+  }
+  .tank3d-pin-label {
+    display: none;
+  }
+  .tank3d-pin.is-active .tank3d-pin-label {
+    display: inline;
+  }
+  .battle-hp-row {
+    grid-template-columns: 1fr auto;
+  }
+  .battle-hp-track {
+    grid-column: 1 / -1;
   }
   .compare-tray-inner {
     padding: 8px 16px;

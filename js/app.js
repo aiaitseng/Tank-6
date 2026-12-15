@@ -23,6 +23,30 @@ import {
   destroyActiveCharts,
   mountCompareRadarChart
 } from './charts.js';
+import { createTank3DViewer } from './tank3d.js';
+import { createBattleSimulation } from './battleSim.js';
+
+let active3DViewer = null;
+let activeBattleSim = null;
+
+function cleanupActiveSimulations() {
+  if (active3DViewer) {
+    try {
+      active3DViewer.dispose();
+    } catch {
+      // Ignore cleanup errors
+    }
+    active3DViewer = null;
+  }
+  if (activeBattleSim) {
+    try {
+      activeBattleSim.stop();
+    } catch {
+      // Ignore cleanup errors
+    }
+    activeBattleSim = null;
+  }
+}
 
 const STORAGE_COMPARE_KEY = 'world_mbt_compare_ids_v1';
 const STORAGE_THEME_KEY = 'world_mbt_theme_v1';
@@ -749,6 +773,41 @@ function renderDossierView(tankId) {
       </div>
     </section>
 
+    <section class="tank3d-card" aria-label="${escapeHtml(tank.nameZh)} 3D 外型與透視標註檢視器">
+      <div class="tank3d-header">
+        <h2 class="block-heading">立體外型互動旋轉與各部位透視標註</h2>
+        <p class="tank3d-hint">拖曳旋轉視角、滾輪縮放；點擊車體編號標註或切換「透視剖面／爆炸拆解」檢視動力與裝甲配置</p>
+      </div>
+
+      <div class="tank3d-viewport-wrap">
+        <div id="tank3d-canvas-host" class="tank3d-canvas-host"></div>
+      </div>
+
+      <div class="tank3d-dock">
+        <div class="segmented-control" role="group" aria-label="3D 顯示模式">
+          <button type="button" class="seg-btn is-active" data-3d-mode="exterior">實體外觀</button>
+          <button type="button" class="seg-btn" data-3d-mode="xray">透視剖面</button>
+          <button type="button" class="seg-btn" data-3d-mode="exploded">爆炸拆解</button>
+        </div>
+
+        <div class="tank3d-dock-actions">
+          <button type="button" id="tank3d-autorotate-btn" class="btn btn-secondary btn-selected" style="min-height:36px;padding:6px 14px;font-size:0.8125rem;">
+            自動旋轉：開啟
+          </button>
+          <button type="button" id="tank3d-reset-btn" class="btn btn-ghost" style="min-height:36px;padding:6px 14px;font-size:0.8125rem;">
+            重設視角
+          </button>
+        </div>
+      </div>
+
+      <div id="tank3d-part-chips" class="tank3d-part-chips" role="group" aria-label="快速聚焦機體部位"></div>
+
+      <div class="tank3d-part-readout" id="tank3d-part-readout">
+        <span class="tank3d-part-readout-title">全車總覽模式</span>
+        <span class="tank3d-part-readout-detail">點選畫面中的 01–06 編號標註點或上方部位按鈕，可自動對焦並檢視對應系統規格。</span>
+      </div>
+    </section>
+
     <section class="dossier-body-grid">
       <div>
         <article class="spec-ledger-card">
@@ -1057,6 +1116,104 @@ function renderDossierView(tankId) {
   }
 
   bindDossierAudioControls(tank);
+  bindDossier3DViewer(tank);
+}
+
+function bindDossier3DViewer(tank) {
+  const host = document.getElementById('tank3d-canvas-host');
+  const chipsContainer = document.getElementById('tank3d-part-chips');
+  const readoutEl = document.getElementById('tank3d-part-readout');
+  const autoRotateBtn = document.getElementById('tank3d-autorotate-btn');
+  const resetBtn = document.getElementById('tank3d-reset-btn');
+  const modeButtons = document.querySelectorAll('[data-3d-mode]');
+
+  if (!host) return;
+
+  let isAutoRotate = true;
+
+  const updateReadout = (part) => {
+    if (!readoutEl) return;
+    if (!part) {
+      readoutEl.innerHTML = `
+        <span class="tank3d-part-readout-title">全車總覽模式</span>
+        <span class="tank3d-part-readout-detail">點選畫面中的 01–06 編號標註點或上方部位按鈕，可自動對焦並檢視對應系統規格。</span>
+      `;
+      return;
+    }
+    readoutEl.innerHTML = `
+      <span class="tank3d-part-readout-title">${escapeHtml(part.code)} · ${escapeHtml(part.label)}</span>
+      <span class="tank3d-part-readout-detail">${escapeHtml(part.detail)}</span>
+    `;
+  };
+
+  const syncChipSelection = (activeId) => {
+    if (!chipsContainer) return;
+    chipsContainer.querySelectorAll('[data-3d-part]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-3d-part') === activeId);
+    });
+  };
+
+  const syncAutoRotateBtn = () => {
+    if (!autoRotateBtn) return;
+    autoRotateBtn.textContent = isAutoRotate ? '自動旋轉：開啟' : '自動旋轉：關閉';
+    autoRotateBtn.classList.toggle('btn-selected', isAutoRotate);
+  };
+
+  const viewer = createTank3DViewer(host, tank, (part) => {
+    isAutoRotate = false;
+    syncAutoRotateBtn();
+    syncChipSelection(part ? part.id : null);
+    updateReadout(part);
+  });
+
+  if (!viewer) {
+    host.innerHTML = `<div class="tank3d-fallback">您的瀏覽器目前未啟用 WebGL 硬體或軟體加速，無法顯示 3D 互動檢視器。</div>`;
+    return;
+  }
+
+  active3DViewer = viewer;
+
+  if (chipsContainer && Array.isArray(viewer.parts)) {
+    chipsContainer.innerHTML = viewer.parts
+      .map(
+        (p) =>
+          `<button type="button" class="tank3d-part-btn" data-3d-part="${escapeHtml(p.id)}">${escapeHtml(p.code)} ${escapeHtml(p.label)}</button>`
+      )
+      .join('');
+
+    chipsContainer.querySelectorAll('[data-3d-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const partId = btn.getAttribute('data-3d-part');
+        if (partId) {
+          viewer.selectPart(partId);
+        }
+      });
+    });
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-3d-mode') || 'exterior';
+      modeButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      viewer.setMode(mode);
+    });
+  });
+
+  if (autoRotateBtn) {
+    autoRotateBtn.addEventListener('click', () => {
+      isAutoRotate = !isAutoRotate;
+      viewer.setAutoRotate(isAutoRotate);
+      syncAutoRotateBtn();
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      viewer.resetCamera();
+      syncChipSelection(null);
+      updateReadout(null);
+    });
+  }
 }
 
 function bindDossierAudioControls(tank) {
@@ -1277,6 +1434,10 @@ function renderTimelineView() {
 }
 
 function renderCompareView() {
+  if (activeBattleSim) {
+    activeBattleSim.stop();
+    activeBattleSim = null;
+  }
   const root = document.getElementById('app-root');
 
   if (state.compareIds.length === 0 && !state.userClearedCompare) {
@@ -1375,35 +1536,62 @@ function renderCompareView() {
         `
         : `
           <section class="compare-overview-grid">
-            <div class="chart-box" style="margin-bottom:0;display:flex;flex-direction:column;">
-              <div class="radar-panel-header">
-                <h2 class="block-heading">綜合戰力雷達並列圖（Chart.js）</h2>
-                <div class="segmented-control" role="group" aria-label="雷達圖刻度範圍">
-                  <button type="button" class="seg-btn ${state.radarMinScale === 0 ? 'is-active' : ''}" data-radar-scale="0">0–100 全域</button>
-                  <button type="button" class="seg-btn ${state.radarMinScale === 40 ? 'is-active' : ''}" data-radar-scale="40">40–100 精細</button>
+            <div class="compare-left-column">
+              <div class="chart-box" style="margin-bottom:0;display:flex;flex-direction:column;">
+                <div class="radar-panel-header">
+                  <h2 class="block-heading">綜合戰力雷達並列圖（Chart.js）</h2>
+                  <div class="segmented-control" role="group" aria-label="雷達圖刻度範圍">
+                    <button type="button" class="seg-btn ${state.radarMinScale === 0 ? 'is-active' : ''}" data-radar-scale="0">0–100 全域</button>
+                    <button type="button" class="seg-btn ${state.radarMinScale === 40 ? 'is-active' : ''}" data-radar-scale="40">40–100 精細</button>
+                  </div>
                 </div>
+
+                <div class="radar-canvas-wrap">
+                  <canvas id="compare-radar-canvas" aria-label="多機體戰車綜合戰力雷達並列圖"></canvas>
+                  <div id="compare-radar-fallback" class="hidden">${createRadarChartSVG(selectedTanks)}</div>
+                </div>
+
+                <div class="compare-legend">
+                  ${selectedTanks
+                    .map((t, i) => {
+                      const style = SERIES_STYLES[i % SERIES_STYLES.length];
+                      const col = isDark ? style.darkColor : style.color;
+                      return `
+                        <div class="compare-legend-item">
+                          <span class="legend-swatch" style="border-top:3px ${i === 0 ? 'solid' : i === 1 ? 'dashed' : 'dotted'} ${col};"></span>
+                          <span>${escapeHtml(t.nameZh)}（${style.patternLabel}）</span>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+                <p class="radar-helper-note">提示：將游標移至雷達節點可檢視五維戰力數值；點擊圖表下方圖例名稱可即時顯示或隱藏特定機體。</p>
               </div>
 
-              <div class="radar-canvas-wrap">
-                <canvas id="compare-radar-canvas" aria-label="多機體戰車綜合戰力雷達並列圖"></canvas>
-                <div id="compare-radar-fallback" class="hidden">${createRadarChartSVG(selectedTanks)}</div>
-              </div>
+              <section class="battle-sim-panel" aria-label="被選取機體實戰模擬動畫">
+                <div class="battle-sim-header">
+                  <h2 class="block-heading">被選取機體對戰模擬動畫</h2>
+                  <div class="battle-sim-controls">
+                    <div class="segmented-control" role="group" aria-label="模擬倍速">
+                      <button type="button" class="seg-btn is-active" data-sim-speed="1">1×</button>
+                      <button type="button" class="seg-btn" data-sim-speed="2">2×</button>
+                    </div>
+                    <button type="button" id="battle-sim-toggle-btn" class="btn btn-secondary" style="min-height:32px;padding:4px 12px;font-size:0.8rem;">
+                      暫停
+                    </button>
+                    <button type="button" id="battle-sim-reset-btn" class="btn btn-ghost" style="min-height:32px;padding:4px 12px;font-size:0.8rem;">
+                      重新交戰
+                    </button>
+                  </div>
+                </div>
 
-              <div class="compare-legend">
-                ${selectedTanks
-                  .map((t, i) => {
-                    const style = SERIES_STYLES[i % SERIES_STYLES.length];
-                    const col = isDark ? style.darkColor : style.color;
-                    return `
-                      <div class="compare-legend-item">
-                        <span class="legend-swatch" style="border-top:3px ${i === 0 ? 'solid' : i === 1 ? 'dashed' : 'dotted'} ${col};"></span>
-                        <span>${escapeHtml(t.nameZh)}（${style.patternLabel}）</span>
-                      </div>
-                    `;
-                  })
-                  .join('')}
-              </div>
-              <p class="radar-helper-note">提示：將游標移至雷達節點可檢視五維戰力數值；點擊圖表下方圖例名稱可即時顯示或隱藏特定機體。</p>
+                <div class="battle-sim-canvas-wrap">
+                  <canvas id="battle-sim-canvas" class="battle-sim-canvas" width="640" height="360" aria-label="多機體戰車戰場動態模擬畫布"></canvas>
+                </div>
+
+                <div id="battle-hp-list" class="battle-hp-list"></div>
+                <ul id="battle-event-log" class="battle-event-log" aria-live="polite"></ul>
+              </section>
             </div>
 
             <div class="compare-cards-column">
@@ -1521,6 +1709,8 @@ function renderCompareView() {
       compareCanvas.classList.add('hidden');
       compareFallback.classList.remove('hidden');
     }
+
+    bindCompareBattleSim(selectedTanks);
   }
 
   root.querySelectorAll('[data-radar-scale]').forEach((btn) => {
@@ -1568,6 +1758,85 @@ function renderCompareView() {
   }
 }
 
+function bindCompareBattleSim(selectedTanks) {
+  const canvas = document.getElementById('battle-sim-canvas');
+  const hpListEl = document.getElementById('battle-hp-list');
+  const logEl = document.getElementById('battle-event-log');
+  const toggleBtn = document.getElementById('battle-sim-toggle-btn');
+  const resetBtn = document.getElementById('battle-sim-reset-btn');
+  const speedButtons = document.querySelectorAll('[data-sim-speed]');
+
+  if (!canvas) return;
+
+  const renderSimTelemetry = (snap) => {
+    if (toggleBtn) {
+      toggleBtn.textContent = snap.finished ? '已結束' : snap.running ? '暫停' : '繼續模擬';
+      toggleBtn.disabled = snap.finished;
+    }
+
+    if (hpListEl) {
+      hpListEl.innerHTML = snap.units
+        .map((u) => {
+          const statusText = !u.alive
+            ? '已擊毀'
+            : snap.winner && snap.winner.id === u.id
+              ? '勝出'
+              : `${u.hp}/${u.maxHp} · ${u.apsLabel}`;
+          return `
+            <div class="battle-hp-row">
+              <div class="battle-hp-name">
+                <span class="battle-hp-swatch" style="background-color:${escapeHtml(u.color)};"></span>
+                <span>${escapeHtml(u.nameZh)}</span>
+              </div>
+              <div class="battle-hp-track">
+                <div class="battle-hp-fill" style="width:${u.pct}%;background-color:${u.alive ? escapeHtml(u.color) : '#8a8a80'};"></div>
+              </div>
+              <div class="battle-hp-stat">${escapeHtml(statusText)}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    if (logEl) {
+      logEl.innerHTML = snap.logs
+        .map(
+          (item) => `
+          <li class="battle-event-item ${item.tone === 'win' ? 'is-win' : item.tone === 'kill' ? 'is-kill' : ''}">
+            <span class="battle-event-time">[${escapeHtml(item.time)}]</span>
+            <span>${escapeHtml(item.message)}</span>
+          </li>
+        `
+        )
+        .join('');
+    }
+  };
+
+  const sim = createBattleSimulation(canvas, selectedTanks, renderSimTelemetry);
+  if (!sim) return;
+  activeBattleSim = sim;
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      sim.toggle();
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      sim.reset();
+    });
+  }
+
+  speedButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const spd = Number(btn.getAttribute('data-sim-speed')) || 1;
+      speedButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      sim.setSpeed(spd);
+    });
+  });
+}
+
 function openLightbox(src, caption) {
   const modal = document.getElementById('image-lightbox');
   const img = document.getElementById('lightbox-img');
@@ -1588,6 +1857,7 @@ function renderCurrentRoute(scrollTop = true) {
   stopEngineAudio();
   stopAudioVisualizer();
   destroyActiveCharts();
+  cleanupActiveSimulations();
   const route = parseRoute();
   updateActiveNav(route.name);
   updateCompareChrome();
@@ -1638,6 +1908,7 @@ function initGlobalListeners() {
   window.addEventListener('pagehide', () => {
     stopEngineAudio();
     stopAudioVisualizer();
+    cleanupActiveSimulations();
   });
 }
 
