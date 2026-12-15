@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>世界主力戰車技術資料庫</title>
+    <meta
+      name="description"
+      content="收錄全球 16 國與地區 24 款主力戰車之中文靜態單頁式資料庫，提供技術規格檢索、國家索引、世代演進與多機體並列對比。"
+    />
+    <meta property="og:title" content="世界主力戰車技術資料庫" />
+    <meta
+      property="og:description"
+      content="收錄全球 16 國與地區 24 款主力戰車之中文靜態單頁式資料庫，提供技術規格檢索、國家索引、世代演進與多機體並列對比。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-root">跳至主要內容</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#/" class="brand-wordmark">世界主力戰車資料庫</a>
+
+        <nav class="main-nav" aria-label="主要導覽">
+          <a href="#/tanks" class="nav-link" data-route="tanks">機體總覽</a>
+          <a href="#/countries" class="nav-link" data-route="countries">國家索引</a>
+          <a href="#/timeline" class="nav-link" data-route="timeline">世代演進</a>
+          <a href="#/compare" class="nav-link" data-route="compare">規格對比</a>
+        </nav>
+
+        <div class="header-action">
+          <button type="button" id="header-compare-btn" class="btn btn-primary">
+            對比工作台 (<span id="header-compare-count">0</span>)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav-strip" aria-label="行動版導覽">
+      <a href="#/tanks" class="mobile-nav-link" data-route="tanks">機體總覽</a>
+      <a href="#/countries" class="mobile-nav-link" data-route="countries">國家索引</a>
+      <a href="#/timeline" class="mobile-nav-link" data-route="timeline">世代演進</a>
+      <a href="#/compare" class="mobile-nav-link" data-route="compare">規格對比</a>
+    </div>
+
+    <main id="app-root" class="app-main" tabindex="-1"></main>
+
+    <aside id="compare-tray" class="compare-tray hidden" aria-label="規格對比暫存列">
+      <div class="compare-tray-inner">
+        <div class="compare-tray-info">
+          <span class="compare-tray-label">已選取並列對比機體</span>
+          <div id="compare-tray-items" class="compare-tray-items"></div>
+        </div>
+        <div class="compare-tray-actions">
+          <button type="button" id="tray-clear-btn" class="btn btn-ghost">清空選取</button>
+          <a href="#/compare" class="btn btn-primary">前往並列對比</a>
+        </div>
+      </div>
+    </aside>
+
+    <div id="image-lightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
+      <div class="lightbox-panel">
+        <button type="button" id="lightbox-close" class="lightbox-close" aria-label="關閉大圖檢視">關閉</button>
+        <img id="lightbox-img" src="" alt="" referrerpolicy="no-referrer" />
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+    </div>
+
+    <div id="deploy-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deploy-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="deploy-modal-title">GitHub Pages 靜態部署指南</h2>
+          <button type="button" id="deploy-modal-close" class="btn btn-ghost">關閉</button>
+        </div>
+        <div class="modal-body">
+          <p>
+            本資料庫完全以純 HTML、CSS 與原生 JavaScript（ES Modules）撰寫，不依賴任何編譯步驟或 TypeScript 語法，所有機體影像均以相對路徑保存於 <code>images/國家資料夾/</code> 中，可直接部署於 GitHub Pages。
+          </p>
+          <ol class="deploy-steps">
+            <li>將專案完整目錄（包含 <code>index.html</code>、<code>css/</code>、<code>js/</code>、<code>images/</code> 與 <code>.nojekyll</code>）推送至 GitHub 儲存庫的 <code>main</code> 分支。</li>
+            <li>進入儲存庫的 <strong>Settings → Pages</strong> 設定頁面。</li>
+            <li>於 <strong>Build and deployment → Source</strong> 選擇 <strong>Deploy from a branch</strong>。</li>
+            <li>Branch 選擇 <strong>main</strong> 與根目錄 <strong>/(root)</strong>，點擊 Save 後數分鐘即可透過網址瀏覽。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-meta">
+          <span>世界主力戰車技術資料庫 · 純靜態 HTML / CSS / JavaScript 典藏架構</span>
+          <span aria-hidden="true">·</span>
+          <span>收錄 16 國家與地區 · 24 款現役與次世代主力戰車</span>
+        </div>
+        <div class="footer-links">
+          <button type="button" id="footer-theme-btn" class="text-link-btn">切換夜間圖紙模式</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" id="footer-deploy-btn" class="text-link-btn">GitHub Pages 部署說明</button>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./js/vendor/chart.umd.min.js"></script>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
